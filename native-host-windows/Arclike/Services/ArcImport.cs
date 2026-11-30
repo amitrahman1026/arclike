@@ -82,8 +82,12 @@ namespace Arclike.Services
             }
 
             var file = new FileInfo(SidebarPath);
+            // Arc's folder without the sidebar: Arc is installed but never saved one, for example
+            // when nobody finished its setup or signed in on this PC.
             if (!file.Exists)
-                return Fail("arc_not_found", $"No file at {SidebarPath}");
+                return Directory.Exists(_arcDir)
+                    ? Fail("arc_no_sidebar", $"Arc's folder is at {_arcDir}, but it has no StorableSidebar.json")
+                    : Fail("arc_not_found", $"No file at {SidebarPath}");
             response["bytes"] = file.Length;
             response["modified"] = file.LastWriteTimeUtc.ToString("yyyy-MM-ddTHH:mm:ssZ");
 

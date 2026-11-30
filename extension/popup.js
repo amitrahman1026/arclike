@@ -125,11 +125,15 @@ var ARC_ERRORS = ON_WINDOWS ? {
   app_not_connected: "Arclike can't reach its Windows app. Install Arclike for Windows, then restart Chrome and try again.",
   app_no_answer: "The Arclike Windows app didn't answer. It may be an older version: install the latest app, then try again.",
   arc_not_found: "Arc's data isn't on this PC. Arc must be installed for this Windows user.",
+  arc_no_sidebar: "Arc is installed, but it hasn't saved a sidebar on this PC yet. Open Arc, check that your " +
+    "spaces and pinned tabs are there, quit Arc, then try again. If they're on another computer, sign in to Arc here first.",
   arc_unreadable: "Arc's data is on this PC, but Arclike couldn't open it. Quit Arc, then try again.",
 } : {
   app_not_connected: "Arclike can't reach its Mac app. Open Arclike from Applications, then try again.",
   app_no_answer: "The Arclike Mac app didn't answer. It may be an older version: install the latest app, then try again.",
   arc_not_found: "Arc's data isn't on this Mac. Arc must be installed for this macOS user.",
+  arc_no_sidebar: "Arc is installed, but it hasn't saved a sidebar on this Mac yet. Open Arc, check that your " +
+    "spaces and pinned tabs are there, quit Arc, then try again. If they're on another computer, sign in to Arc here first.",
   arc_unreadable: "Arc's data is on this Mac, but Arclike couldn't open it.",
 };
 Object.assign(ARC_ERRORS, {

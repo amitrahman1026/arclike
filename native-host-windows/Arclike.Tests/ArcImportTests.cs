@@ -41,12 +41,24 @@ public class ArcImportTests : IDisposable
         """;
 
     [Fact]
-    public void MissingSidebarFailsWithArcNotFound()
+    public void MissingArcFolderFailsWithArcNotFound()
     {
+        Directory.Delete(ArcDir);
         var response = Import().Response(JsonValue.Create(7), "0.1.0", "10.0.26100.0");
         Assert.False(response["ok"]!.GetValue<bool>());
         Assert.Equal("arc_not_found", response["error"]!.GetValue<string>());
         Assert.Equal(7, response["requestId"]!.GetValue<int>());
+    }
+
+    [Fact]
+    public void ArcFolderWithoutSidebarFailsWithArcNoSidebar()
+    {
+        // What Arc leaves when it was installed but never saved a sidebar.
+        Write(Path.Combine("Arc", "StorableArchive.json"), """{"version": 1}""");
+        var response = Import().Response(JsonValue.Create(7), "0.1.0", "10.0.26100.0");
+        Assert.False(response["ok"]!.GetValue<bool>());
+        Assert.Equal("arc_no_sidebar", response["error"]!.GetValue<string>());
+        Assert.Contains(ArcDir, response["detail"]!.GetValue<string>());
     }
 
     [Fact]
