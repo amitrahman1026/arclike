@@ -55,8 +55,42 @@ namespace Arclike.Services
         public static string ChromeUserDataDir() =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Google", "Chrome", "User Data");
 
-        /// <summary>The arc_data message for a read_arc request.</summary>
+        /// <summary>
+        /// The arc_data message for a read_arc request. Always answers: an unexpected exception
+        /// becomes arc_unreadable, so the extension does not wait, time out, and blame an old app.
+        /// </summary>
         public JsonObject Response(JsonNode? requestId, string appVersion, string osVersion)
+        {
+            try
+            {
+                return BuildResponse(requestId, appVersion, osVersion);
+            }
+            catch (Exception ex)
+            {
+                try { _log($"Arc import: arc_unreadable: {ex}"); } catch { }
+                return FailureResponse(requestId, appVersion, osVersion, SidebarPath, "arc_unreadable", ex.Message);
+            }
+        }
+
+        /// <summary>A failed arc_data message, for errors before or outside Response.</summary>
+        public static JsonObject FailureResponse(JsonNode? requestId, string appVersion, string osVersion,
+            string path, string code, string detail)
+        {
+            var response = new JsonObject
+            {
+                ["action"] = "arc_data",
+                ["app"] = appVersion,
+                ["windows"] = osVersion,
+                ["path"] = path,
+                ["ok"] = false,
+                ["error"] = code,
+                ["detail"] = detail,
+            };
+            if (requestId != null) response["requestId"] = requestId.DeepClone();
+            return response;
+        }
+
+        private JsonObject BuildResponse(JsonNode? requestId, string appVersion, string osVersion)
         {
             var response = new JsonObject
             {
