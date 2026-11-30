@@ -472,7 +472,7 @@ Verified later on 2026-11-01, on the same box:
 
 - The protocol test and all nine scenarios in section 7.6 pass in one run.
 - The installer. `Arclike-0.2.0-Setup.exe` (47 MB) installs silently for the user without elevation, into `%LOCALAPPDATA%\Programs\Arclike`. It writes the manifest with a relative path and sets the HKCU keys for Chrome, Edge, Brave, Vivaldi and Chromium. The protocol test and the smoke scenario pass against the installed copy. The silent uninstall removes the files and every key, and leaves an empty folder.
-- Arc for Windows keeps its data in `%LOCALAPPDATA%\Packages\TheBrowserCompany.Arc_ttt1ap7aakyb4\LocalCache\Local\Arc`. The box has Arc installed, but Arc never saved a sidebar there, so the real import answers `arc_not_found`. The import of a sidebar in Arc's format passes with the fixture.
+- Arc for Windows keeps its data in `%LOCALAPPDATA%\Packages\TheBrowserCompany.Arc_ttt1ap7aakyb4\LocalCache\Local\Arc`. The box has Arc installed, but Arc never saved a sidebar there, so the real import answers `arc_no_sidebar`. The import of a sidebar in Arc's format passes with the fixture.
 - The later runs found two more bugs, now fixed:
   - The command bar closed itself when its own focus steps deactivated it for a moment.
   - The app logged each command bar query in full.

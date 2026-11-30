@@ -113,6 +113,12 @@ func arcImportResponse(requestId: Any?) -> [String: Any] {
 
     let fm = FileManager.default
     guard fm.fileExists(atPath: ARC_SIDEBAR_PATH) else {
+        // Arc's folder without the sidebar: Arc is installed but never saved one.
+        let arcDir = (ARC_SIDEBAR_PATH as NSString).deletingLastPathComponent
+        var isDir: ObjCBool = false
+        if fm.fileExists(atPath: arcDir, isDirectory: &isDir), isDir.boolValue {
+            return fail("arc_no_sidebar", "Arc's folder is at \(arcDir), but it has no StorableSidebar.json")
+        }
         return fail("arc_not_found", "No file at \(ARC_SIDEBAR_PATH)")
     }
     if let attributes = try? fm.attributesOfItem(atPath: ARC_SIDEBAR_PATH) {
