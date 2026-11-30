@@ -111,7 +111,16 @@ namespace Arclike.NativeMessaging
                 var message = ReadMessage();
                 if (message != null)
                 {
-                    OnMessageReceived?.Invoke(message);
+                    // An exception on this thread would end the app, and Chrome would drop
+                    // whatever the user was doing. Log it and read the next message instead.
+                    try
+                    {
+                        OnMessageReceived?.Invoke(message);
+                    }
+                    catch (Exception ex)
+                    {
+                        DebugLogger.Log($"Error handling message {message.Action}: {ex}");
+                    }
                 }
                 else
                 {

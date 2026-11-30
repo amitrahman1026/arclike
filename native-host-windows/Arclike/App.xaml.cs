@@ -49,6 +49,7 @@ namespace Arclike
             base.OnStartup(e);
 
             Constants.EnsureAppDataDir();
+            LogUnhandledExceptions();
             DebugLogger.Log($"Arclike native host starting (PID {Environment.ProcessId}, session {System.Diagnostics.Process.GetCurrentProcess().SessionId})...");
 
             LaunchedDirectly = DetectLaunchMode(e.Args);
@@ -112,6 +113,29 @@ namespace Arclike
                 DebugLogger.Log("Direct launch - showing setup window");
                 ShowSetupWindow();
             }
+        }
+
+        /// <summary>
+        /// Write every unhandled exception to Arclike.log. Without this a crash leaves only
+        /// stderr, which nobody sees when Chrome starts the app.
+        /// </summary>
+        private void LogUnhandledExceptions()
+        {
+            // UI thread: keep running. The app works in the background, and one failed window
+            // update is better than losing the switcher and the command bar until Chrome restarts it.
+            DispatcherUnhandledException += (s, args) =>
+            {
+                DebugLogger.Log($"Unhandled exception on the UI thread: {args.Exception}");
+                args.Handled = true;
+            };
+            // Other threads: the app ends anyway, but the log says why.
+            AppDomain.CurrentDomain.UnhandledException += (s, args) =>
+                DebugLogger.Log($"Unhandled exception{(args.IsTerminating ? ", exiting" : "")}: {args.ExceptionObject}");
+            System.Threading.Tasks.TaskScheduler.UnobservedTaskException += (s, args) =>
+            {
+                DebugLogger.Log($"Unobserved task exception: {args.Exception}");
+                args.SetObserved();
+            };
         }
 
         private bool DetectLaunchMode(string[] args)
@@ -258,8 +282,20 @@ namespace Arclike
                     var requestId = raw["requestId"]?.DeepClone();
                     System.Threading.Tasks.Task.Run(() =>
                     {
-                        var import = new ArcImport(ArcImport.FindArcDir(), ArcImport.ChromeUserDataDir(), DebugLogger.Log);
-                        _nativeMessaging?.SendMessage(import.Response(requestId, Constants.AppVersion, Environment.OSVersion.Version.ToString()));
+                        var os = Environment.OSVersion.Version.ToString();
+                        JsonObject reply;
+                        try
+                        {
+                            // Finding Arc's folder lists %LOCALAPPDATA%\Packages, which can throw.
+                            var import = new ArcImport(ArcImport.FindArcDir(), ArcImport.ChromeUserDataDir(), DebugLogger.Log);
+                            reply = import.Response(requestId, Constants.AppVersion, os);
+                        }
+                        catch (Exception ex)
+                        {
+                            DebugLogger.Log($"Arc import: arc_unreadable: {ex}");
+                            reply = ArcImport.FailureResponse(requestId, Constants.AppVersion, os, "", "arc_unreadable", ex.Message);
+                        }
+                        _nativeMessaging?.SendMessage(reply);
                     });
                     break;
                 }

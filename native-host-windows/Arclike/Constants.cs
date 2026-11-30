@@ -1,12 +1,19 @@
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Reflection;
 
 namespace Arclike
 {
     public static class Constants
     {
-        public const string AppVersion = "0.2.0";
+        /// <summary>
+        /// The Version in Arclike.csproj, so the setup window and error reports match the build.
+        /// The SDK may append "+commit" to the informational version, which is cut off here.
+        /// </summary>
+        public static readonly string AppVersion =
+            (typeof(Constants).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "0.0.0")
+            .Split('+')[0];
         public const string AppName = "Arclike";
         public const string AppId = "com.amitrahman1026.arclike";
         public const string NativeMessagingHostName = AppId;

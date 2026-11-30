@@ -51,6 +51,24 @@ public class ArcImportTests : IDisposable
     }
 
     [Fact]
+    public void UnexpectedErrorStillAnswersWithArcUnreadable()
+    {
+        Write(Path.Combine("Arc", "StorableSidebar.json"), Sidebar);
+        // The log is called once the sidebar is read. Throwing there stands in for any
+        // unexpected failure partway through.
+        var import = new ArcImport(ArcDir, ChromeDir, message =>
+        {
+            if (message.StartsWith("Arc import: read")) throw new InvalidOperationException("boom");
+        });
+        var response = import.Response(JsonValue.Create(9), "0.1.0", "10.0.26100.0");
+        Assert.False(response["ok"]!.GetValue<bool>());
+        Assert.Equal("arc_unreadable", response["error"]!.GetValue<string>());
+        Assert.Equal("boom", response["detail"]!.GetValue<string>());
+        Assert.Equal(9, response["requestId"]!.GetValue<int>());
+        Assert.Null(response["sidebar"]);
+    }
+
+    [Fact]
     public void ArcFolderWithoutSidebarFailsWithArcNoSidebar()
     {
         // What Arc leaves when it was installed but never saved a sidebar.
