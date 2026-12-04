@@ -170,7 +170,7 @@ native-host-windows/test/remote-test.sh installer  # writes native-host-windows/
 shasum -a 256 native-host-windows/dist/Arclike-*-Setup.exe
 ```
 
-On a Windows machine, `native-host-windows\build.ps1 -Installer` does the same. It needs the .NET 8 SDK and Inno Setup 6. The version comes from `Arclike.csproj`. Keep `Constants.AppVersion` the same.
+On a Windows machine, `native-host-windows\build.ps1 -Installer` does the same. It needs the .NET 8 SDK and Inno Setup 6. The version comes from `Arclike.csproj`. `Constants.AppVersion` reads it at run time.
 
 The installer:
 
