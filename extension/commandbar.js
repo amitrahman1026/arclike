@@ -58,9 +58,25 @@ var commandBarHost = function(url) {
 	return match ? match[1].toLowerCase().replace(/^www\./, "") : "";
 };
 
-// Two URLs that differ only in a fragment or a trailing slash are the same page.
+// Query parameters that say where a link came from or how the page was drawn, not which page it
+// is. YouTube adds its own to the same video's address, so one video is in history many times.
+var COMMAND_BAR_IGNORED_PARAMS = /^(utm_[a-z_]+|fbclid|gclid)$/i;
+var COMMAND_BAR_IGNORED_YOUTUBE_PARAMS = /^(pp|themeRefresh|sttick|si|feature|ab_channel)$/;
+
+// Two URLs that differ only in a fragment, a trailing slash or the parameters above are the same
+// page.
 var commandBarUrlKey = function(url) {
-	return url.replace(/#.*$/, "").replace(/\/$/, "");
+	url = url.replace(/#.*$/, "");
+	var start = url.indexOf("?");
+	if (start !== -1) {
+		var youtube = /^https?:\/\/([a-z0-9-]+\.)*youtube\.com[\/?]/i.test(url);
+		var kept = url.slice(start + 1).split("&").filter(function(pair) {
+			var name = pair.split("=")[0];
+			return pair && !COMMAND_BAR_IGNORED_PARAMS.test(name) && !(youtube && COMMAND_BAR_IGNORED_YOUTUBE_PARAMS.test(name));
+		});
+		url = url.slice(0, start) + (kept.length ? "?" + kept.join("&") : "");
+	}
+	return url.replace(/\/$/, "");
 };
 
 // The key of the home page of `url`'s site: its scheme and host.
@@ -1041,6 +1057,15 @@ var commandBarRemove = async function(message) {
 			rankForgetChoice(message.query, item.url);
 		} else {
 			var urls = [item.url, item.source].filter(Boolean);
+			// The row stands for every address that is the same page, so all of them go.
+			var keys = new Set(urls.map(commandBarUrlKey));
+			if (commandBarHistory) {
+				commandBarHistory.forEach(function(page, url) {
+					if (keys.has(commandBarUrlKey(url)) && urls.indexOf(url) === -1) {
+						urls.push(url);
+					}
+				});
+			}
 			rankForget({ urls: urls });
 			urls.forEach(function(url) {
 				if (commandBarHistory) {

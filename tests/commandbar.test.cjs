@@ -386,6 +386,38 @@ test('of two tabs that match alike, the one switched to more lately ranks first'
   assert.deepStrictEqual((await query(h, 'notes')).filter(r => r.kind === 'tab').map(r => r.tabId), [2, 3]);
 });
 
+test('addresses that differ only in tracking or YouTube drawing parameters are one page', async () => {
+  const h = load();
+  const key = (url) => h.call(`commandBarUrlKey(${JSON.stringify(url)})`);
+  assert.strictEqual(key('https://www.youtube.com/watch?v=1&pp=ab%3D&themeRefresh=1&sttick=0'), 'https://www.youtube.com/watch?v=1');
+  assert.strictEqual(key('https://www.youtube.com/watch?v=1&t=90s'), 'https://www.youtube.com/watch?v=1&t=90s', 'the start time stays');
+  assert.strictEqual(key('https://example.com/a/?utm_source=x&id=2#top'), 'https://example.com/a/?id=2');
+  assert.strictEqual(key('https://example.com/a?feature=1'), 'https://example.com/a?feature=1', 'YouTube\'s names count only there');
+
+  const video = 'https://www.youtube.com/watch?v=9';
+  const g = load({
+    windows: [win(1, [tab(1, { active: true })], true)],
+    closed: [{ lastModified: Date.now() / 1000 - 30, tab: { sessionId: 's1', url: video + '&sttick=0', title: 'A video - YouTube' } }],
+    history: [
+      { url: video + '&themeRefresh=1', title: '(3) A video - YouTube', visitCount: 6, lastVisitTime: Date.now() },
+      { url: video + '&pp=xy', title: 'A video - YouTube', visitCount: 1, lastVisitTime: Date.now() },
+    ],
+  });
+  await g.call('commandBarOpen("new_tab")');
+  const rows = (await query(g, 'a video')).filter(r => /watch\?v=9/.test(r.url));
+  assert.deepStrictEqual(rows.map(r => r.kind), ['closed'], 'one row for the video');
+
+  const k = load({ history: [
+    { url: video + '&themeRefresh=1', title: 'A video - YouTube', visitCount: 6, lastVisitTime: Date.now() },
+    { url: video + '&pp=xy', title: 'A video - YouTube', visitCount: 1, lastVisitTime: Date.now() },
+  ] });
+  await k.call('commandBarOpen("new_tab")');
+  const row = (await query(k, 'a video')).find(r => r.kind === 'history');
+  await remove(k, 'a video', row);
+  assert.deepStrictEqual(plain(k.ran).filter(r => r[0] === 'history.deleteUrl').map(r => r[1].url).sort(),
+    [video + '&pp=xy', video + '&themeRefresh=1'], 'removing the row removes every address of the page');
+});
+
 test('a site\'s name leads with its home page over a tab open deeper in the site', async () => {
   const video = tab(2, { url: 'https://www.youtube.com/watch?v=1', title: 'A video - YouTube' });
   const home = { url: 'https://www.youtube.com/', title: 'YouTube', visitCount: 3, lastVisitTime: Date.now() - DAY };
