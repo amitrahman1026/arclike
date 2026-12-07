@@ -178,6 +178,20 @@ var rankForgetSearch = function(text) {
 	}
 };
 
+// Forget that `url` was chosen for `text`, or for longer text that starts with it, so it is no
+// longer recalled for `text`. Removed from the command bar with Shift+Delete on a tab row.
+var rankForgetChoice = function(text, url) {
+	var q = (text || "").trim().toLowerCase();
+	var key = commandBarUrlKey(url || "");
+	var before = rankMemory.length;
+	rankMemory = rankMemory.filter(function(entry) {
+		return !entry.url || commandBarUrlKey(entry.url) !== key || !entry.text || entry.text.indexOf(q) !== 0;
+	});
+	if (rankMemory.length !== before) {
+		rankSaveMemory();
+	}
+};
+
 // Forget what history deletion removed, so a page deleted from Chrome's history is not offered
 // again from here. `removed` is chrome.history.onVisitRemoved's argument: with allHistory, every
 // choice goes, searches too, since Chrome's history holds each search's results page.

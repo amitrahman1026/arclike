@@ -221,6 +221,28 @@ async function remove(h, text, row) {
   return reply.results;
 }
 
+test('Shift+Delete on a tab chosen for the text before forgets that choice, and leaves the tab and the history', async () => {
+  const video = 'https://www.youtube.com/watch?v=1';
+  const h = load({
+    windows: [win(1, [tab(1, { active: true })], true)],
+    closed: [{ lastModified: Date.now() / 1000 - 30, tab: { sessionId: 's1', url: video, title: 'A video - YouTube' } }],
+    history: [{ url: 'https://www.youtube.com/', title: 'YouTube', visitCount: 3, lastVisitTime: Date.now() - DAY }],
+    storage: { commandBarMemory: [
+      { text: 'youtube', url: video, title: 'A video - YouTube', at: Date.now(), count: 1 },
+      { text: 'cpu video', url: video, title: 'A video - YouTube', at: Date.now(), count: 1 },
+    ] },
+  });
+  await h.call('rankMemoryLoaded');
+  await h.call('commandBarOpen("new_tab")');
+  const rows = await query(h, 'youtube');
+  assert.deepStrictEqual([rows[0].kind, rows[0].url, rows[0].removable], ['closed', video, true], 'the choice leads');
+  const after = await remove(h, 'youtube', rows[0]);
+  assert.strictEqual(after[0].url, 'https://www.youtube.com/', 'the home page leads once the choice is forgotten');
+  assert.ok(after.some(r => r.kind === 'closed' && r.url === video), 'the closed tab is still offered');
+  assert.deepStrictEqual(plain(h.local.commandBarMemory).map(e => e.text), ['cpu video'], 'choices for other text stay');
+  assert.deepStrictEqual(plain(h.ran).filter(r => r[0] === 'history.deleteUrl'), [], 'the history is untouched');
+});
+
 test('a page from history can be removed: it leaves the history, the memory and the rows', async () => {
   const h = browser({ history: [
     { url: 'https://example.org/old', title: 'Old example page', visitCount: 3, lastVisitTime: Date.now() },

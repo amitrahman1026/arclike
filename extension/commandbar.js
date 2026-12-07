@@ -703,9 +703,14 @@ var commandBarRank = function(query, sources) {
 	}
 	return results.slice(0, COMMAND_BAR_MAX_RESULTS).map(function(result) {
 		var row = { kind: result.kind, title: result.title, detail: result.detail, hint: result.hint };
-		// Shift+Delete removes a page found only in history, and a past search, as in Chrome.
+		// Shift+Delete removes a page found only in history, and a past search, as in Chrome. On a
+		// tab, open or closed, that is here because it was chosen for this text before, it forgets
+		// that choice and leaves the tab alone.
 		if (result.kind === "history") {
 			row.removable = true;
+		} else if ((result.kind === "tab" || result.kind === "closed") && result.features && result.features.remembered) {
+			row.removable = true;
+			row.forget = true;
 		}
 		["url", "tabId", "text", "command", "symbol", "pick", "sessionId", "removable", "source"].forEach(function(field) {
 			if (result[field] !== undefined) {
@@ -1024,13 +1029,16 @@ var commandBarQuery = async function(message) {
 };
 
 // Remove a row, as Shift+Delete does in Chrome's address bar: a page leaves the history and the
-// memory, and a past search leaves the memory. Then answer the query again, without that row.
+// memory, a past search leaves the memory, and a tab chosen for the text before is no longer
+// recalled for it. Then answer the query again.
 var commandBarRemove = async function(message) {
 	var item = message.item || {};
 	if (item.removable) {
 		await rankMemoryLoaded;
 		if (item.kind === "search") {
 			rankForgetSearch(item.text);
+		} else if (item.forget) {
+			rankForgetChoice(message.query, item.url);
 		} else {
 			var urls = [item.url, item.source].filter(Boolean);
 			rankForget({ urls: urls });
