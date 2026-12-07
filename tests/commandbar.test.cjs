@@ -364,6 +364,29 @@ test('of two tabs that match alike, the one switched to more lately ranks first'
   assert.deepStrictEqual((await query(h, 'notes')).filter(r => r.kind === 'tab').map(r => r.tabId), [2, 3]);
 });
 
+test('a site\'s name leads with its home page over a tab open deeper in the site', async () => {
+  const video = tab(2, { url: 'https://www.youtube.com/watch?v=1', title: 'A video - YouTube' });
+  const home = { url: 'https://www.youtube.com/', title: 'YouTube', visitCount: 3, lastVisitTime: Date.now() - DAY };
+  let h = load({ windows: [win(1, [tab(1, { active: true }), video], true)], history: [home] });
+  h.set('mru', [1, 2]);
+  await h.call('commandBarOpen("new_tab")');
+  let results = await query(h, 'youtube');
+  assert.deepStrictEqual(kinds(results), ['url:https://www.youtube.com/', 'search:youtube', 'tab:https://www.youtube.com/watch?v=1']);
+
+  h = load({ windows: [win(1, [tab(1, { active: true }), video], true)] });
+  await h.call('commandBarOpen("new_tab")');
+  results = await query(h, 'youtube');
+  assert.strictEqual(results[0].tabId, 2, 'without the home page in history, the open tab leads');
+});
+
+test('a tab deeper in a site keeps its lead when its title starts with the text', async () => {
+  const h = load({ windows: [win(1, [tab(1, { active: true }),
+    tab(2, { url: 'https://www.youtube.com/feed/subscriptions', title: 'YouTube subscriptions' })], true)],
+    history: [{ url: 'https://www.youtube.com/', title: 'YouTube', visitCount: 3, lastVisitTime: Date.now() - DAY }] });
+  await h.call('commandBarOpen("new_tab")');
+  assert.strictEqual((await query(h, 'youtube'))[0].tabId, 2);
+});
+
 test('a typo of a site name leads with the site, in a new tab, then the search row', async () => {
   const h = browser({ history: [{ url: 'https://www.youtube.com/watch?v=1', title: 'A video', visitCount: 30, lastVisitTime: Date.now() }] });
   await h.call(`commandBarOpen("new_tab")`);
@@ -938,6 +961,20 @@ test('what is chosen in an incognito window is not remembered, and its tabs stay
   await h.call('commandBarOpen("new_tab")');
   await choose(h, 'gi', { kind: 'history', title: 'GitHub', url: 'https://github.com/' });
   assert.strictEqual(h.local.commandBarMemory, undefined);
+});
+
+test('a closed tab is offered only in a window of its own kind, normal or incognito', async () => {
+  const h = browser({ closed: [
+    { lastModified: 2, tab: { sessionId: 's1', url: 'https://zed.dev/docs', title: 'Zed docs' } },
+    { lastModified: 1, tab: { sessionId: 's2', url: 'https://zed.dev/blog', title: 'Zed blog', incognito: true } },
+  ] });
+  h.state.windows.push(Object.assign(win(2, [tab(20, { active: true, incognito: true })]), { incognito: true }));
+  await h.call('commandBarOpen("new_tab")');
+  const closedIn = async () => (await query(h, 'zed')).filter(r => r.kind === 'closed').map(r => r.sessionId);
+  assert.deepStrictEqual(await closedIn(), ['s1'], 'a normal window');
+  h.focusWindow(2);
+  await h.call('commandBarOpen("new_tab")');
+  assert.deepStrictEqual(await closedIn(), ['s2'], 'an incognito window');
 });
 
 test('the incognito tip shows only while Chrome keeps Arclike out of incognito windows', async () => {

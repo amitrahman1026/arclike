@@ -63,6 +63,12 @@ var commandBarUrlKey = function(url) {
 	return url.replace(/#.*$/, "").replace(/\/$/, "");
 };
 
+// The key of the home page of `url`'s site: its scheme and host.
+var commandBarSiteHomeKey = function(url) {
+	var match = /^[a-z][a-z0-9+.-]*:\/\/[^\/?#]+/i.exec(url);
+	return match ? commandBarUrlKey(match[0]) : "";
+};
+
 // The index of the first place `word` starts a word in `text`, or -1.
 var commandBarWordStart = function(text, word) {
 	var index = text.indexOf(word);
@@ -611,6 +617,18 @@ var commandBarRank = function(query, sources) {
 			add("history", {}, page.title, page.url, {}, true);
 		}
 	});
+	// Typing a site's name means its home page, so a tab open deeper in the site loses the
+	// open-tab bonuses when the home page is found too: "youtube" opens youtube.com, not the
+	// video left open. A tab whose title starts with the text, or chosen for it before, keeps them.
+	candidates.forEach(function(candidate) {
+		var home = commandBarSiteHomeKey(candidate.url);
+		if (candidate.kind === "tab" && candidate.key !== home && byKey.has(home) &&
+				candidate.features.host === 1 && candidate.features.title < 1 && !candidate.features.remembered) {
+			candidate.features.tab = 0;
+			candidate.features.switched = 0;
+			candidate.score = rankScore(candidate.features);
+		}
+	});
 	candidates.sort(function(a, b) {
 		return commandBarFreshlyClosed(b) - commandBarFreshlyClosed(a) || b.score - a.score;
 	});
@@ -845,15 +863,18 @@ var commandBarSearch = async function(query) {
 			chrome.bookmarks.search(query).catch(function() { return []; }),
 			commandBarClosedTabs()
 		]);
-		commandBarClosedCount = found[2].length;
-		// The tab the bar opened over is where you already are. Incognito tabs show only in an
-		// incognito window, and normal tabs only in a normal one.
+		// The tab the bar opened over is where you already are. Incognito tabs, open or closed,
+		// show only in an incognito window, and normal tabs only in a normal one. Chrome cannot
+		// move a tab between the two, so a closed tab of the other kind would reopen in a window
+		// of its own kind.
 		var hereTabId = commandBarTarget ? commandBarTarget.tabId : null;
 		var incognito = Boolean(commandBarTarget && commandBarTarget.incognito);
+		var closed = found[2].filter(function(tab) { return Boolean(tab.incognito) === incognito; });
+		commandBarClosedCount = closed.length;
 		results = commandBarRank(query, {
 			context: { now: Date.now(), recalled: rankRecall(query), switched: commandBarSwitched },
 			tabs: found[0].filter(function(tab) { return tab.id !== hereTabId && Boolean(tab.incognito) === incognito; }),
-			closed: found[2],
+			closed: closed,
 			bookmarks: found[1].filter(function(bookmark) { return bookmark.url; }),
 			history: commandBarHistory ? Array.from(commandBarHistory.values()) : [],
 			target: commandBarTarget
