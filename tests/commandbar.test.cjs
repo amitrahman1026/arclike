@@ -379,6 +379,18 @@ test('a site\'s name leads with its home page over a tab open deeper in the site
   assert.strictEqual(results[0].tabId, 2, 'without the home page in history, the open tab leads');
 });
 
+test('a site\'s name leads with its home page over a tab just closed deeper in the site, which comes next', async () => {
+  const closed = [{ lastModified: Date.now() / 1000 - 30,
+    tab: { sessionId: 's1', url: 'https://www.youtube.com/watch?v=9', title: 'Kai video - YouTube' } }];
+  const home = { url: 'https://www.youtube.com/', title: 'YouTube', visitCount: 3, lastVisitTime: Date.now() - DAY };
+  let h = load({ windows: [win(1, [tab(1, { active: true }),
+    tab(2, { url: 'https://www.youtube.com/watch?v=1', title: 'A video - YouTube' })], true)], closed, history: [home] });
+  await h.call('commandBarOpen("new_tab")');
+  assert.deepStrictEqual(kinds(await query(h, 'youtube')).slice(0, 3),
+    ['url:https://www.youtube.com/', 'search:youtube', 'closed:https://www.youtube.com/watch?v=9']);
+  assert.strictEqual((await query(h, 'kai'))[0].kind, 'closed', 'a word of its title still leads with it');
+});
+
 test('a tab deeper in a site keeps its lead when its title starts with the text', async () => {
   const h = load({ windows: [win(1, [tab(1, { active: true }),
     tab(2, { url: 'https://www.youtube.com/feed/subscriptions', title: 'YouTube subscriptions' })], true)],

@@ -617,16 +617,19 @@ var commandBarRank = function(query, sources) {
 			add("history", {}, page.title, page.url, {}, true);
 		}
 	});
-	// Typing a site's name means its home page, so a tab open deeper in the site loses the
-	// open-tab bonuses when the home page is found too: "youtube" opens youtube.com, not the
-	// video left open. A tab whose title starts with the text, or chosen for it before, keeps them.
+	// Typing a site's name means its home page, so a tab open or closed deeper in the site loses
+	// its bonuses when the home page is found too: "youtube" opens youtube.com, not the video left
+	// open or just closed. A just-closed tab still comes first after the rows for the typed text.
+	// A tab whose title starts with the text, or chosen for it before, keeps its bonuses.
 	candidates.forEach(function(candidate) {
 		var home = commandBarSiteHomeKey(candidate.url);
-		if (candidate.kind === "tab" && candidate.key !== home && byKey.has(home) &&
+		if ((candidate.kind === "tab" || candidate.kind === "closed") && candidate.key !== home && byKey.has(home) &&
 				candidate.features.host === 1 && candidate.features.title < 1 && !candidate.features.remembered) {
 			candidate.features.tab = 0;
+			candidate.features.closed = 0;
 			candidate.features.switched = 0;
 			candidate.score = rankScore(candidate.features);
+			candidate.yieldsToHome = true;
 		}
 	});
 	candidates.sort(function(a, b) {
@@ -644,7 +647,8 @@ var commandBarRank = function(query, sources) {
 			results.push(commandBarSearchRow(text));
 		}
 	} else {
-		var best = candidates[0];
+		// A just-closed tab that yields to its site's home page is sorted first but does not lead.
+		var best = candidates.find(function(c) { return !(c.yieldsToHome && c.kind === "closed"); });
 		// A page leads when it scores high enough and the query starts its site's name or a word of
 		// its title, or it was chosen for this text before. Not when searching this very text was
 		// chosen more strongly before. A tab closed a moment ago leads when its site or title starts
