@@ -502,10 +502,12 @@ test('favicons do not wait for suggestions, and a newer keystroke stops the olde
   const second = h.call(`commandBarQuery({ query: "netfl", seq: 4 })`);
   await first;
   assert.strictEqual(h.fetched.length, 2);
-  assert.ok(!h.sent.some(m => m.action === 'log' && /no search suggestions for "netf"/.test(m.message)),
+  assert.ok(!h.sent.some(m => m.action === 'log' && /no search suggestions/.test(m.message)),
     'a stopped request is not logged as a failure');
   h.call('commandBarSuggestAbort.abort()');
   await second;
+  assert.ok(!h.sent.some(m => m.action === 'log' && m.message.includes('netf')),
+    'typed text stays out of the log');
 });
 
 test('a typo of a site you visited once still searches first', async () => {

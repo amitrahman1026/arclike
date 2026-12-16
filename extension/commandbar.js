@@ -299,7 +299,7 @@ var commandBarFetchSuggestions = async function(text) {
 	} catch (e) {
 		// A request stopped for a newer one is not a failure.
 		if (!controller || controller === commandBarSuggestAbort) {
-			commandBarTrace("no search suggestions for \"" + text + "\": " + e.message);
+			commandBarTrace("no search suggestions: " + e.message);
 		}
 		return [];
 	} finally {
@@ -1015,7 +1015,7 @@ var commandBarQuery = async function(message) {
 		reply.tip = commandBarTip;
 	}
 	sendToNativeHost(reply);
-	commandBarTrace("answered \"" + query + "\" with " + results.length + " rows (" +
+	commandBarTrace("answered " + query.length + " characters with " + results.length + " rows (" +
 		results.map(function(result) { return result.kind; }).join(" ") + "), " +
 		commandBarClosedCount + " closed tabs, in " + (Date.now() - startedAt) + " ms");
 	// The favicons and the suggestions each send a refresh when they arrive, so neither waits
@@ -1083,7 +1083,8 @@ var commandBarRemove = async function(message) {
 	await commandBarQuery({ query: message.query || "", seq: message.seq });
 };
 
-// Written to the app's debug log, which is easier to reach than the worker's console.
+// Written to the app's debug log, which is easier to reach than the worker's console. Typed text
+// stays out of it, because the log is a plain file on disk.
 var commandBarTrace = function(text) {
 	log("CommandBar::" + text);
 	sendToNativeHost({ action: "log", message: "CommandBar: " + text });
