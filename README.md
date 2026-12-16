@@ -75,7 +75,7 @@ The signing identity keeps the Accessibility permission across rebuilds. Without
 <details>
 <summary>Privacy</summary>
 
-Arclike works only on your computer and sends nothing. Site icons come from Chrome's own cache. Arclike does not check for updates. [PRIVACY.md](PRIVACY.md) lists what it reads and keeps.
+Arclike works on your computer and has no server. The command bar's search suggestions send what you type to Google, as Chrome's address bar does. Turn them off in the Arclike popup if you prefer. Site icons come from Chrome's own cache. Arclike does not check for updates. [PRIVACY.md](PRIVACY.md) lists what it reads and keeps.
 
 </details>
 

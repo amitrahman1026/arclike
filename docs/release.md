@@ -73,7 +73,6 @@ Expect an in-depth review because of `<all_urls>`, `history`, and native messagi
 |---|---|
 | `tabs` | Lists open tabs with titles and URLs for the Ctrl+Tab switcher and the command bar, and switches, moves, pins, and closes tabs on command. |
 | `nativeMessaging` | Talks to the Arclike app (macOS or Windows) on the same computer. The app catches the keyboard shortcuts and draws the switcher and the command bar. |
-| `activeTab` | See the note under this table. |
 | `storage` | Keeps settings and the recently visited tab order. |
 | `history` | The command bar searches pages visited in the last 90 days. |
 | `bookmarks` | The command bar searches bookmarks. Import from Arc makes bookmark folders. |
@@ -82,15 +81,15 @@ Expect an in-depth review because of `<all_urls>`, `history`, and native messagi
 | `favicon` | Shows site icons from Chrome's own favicon cache, without network requests. |
 | `sessions` | The command bar reopens recently closed tabs. |
 | `tabGroups` | Commands that make, rename, and close tab groups, and Import from Arc, which makes a group for each Arc space. |
-| `<all_urls>` | `chrome.tabs.captureVisibleTab` takes a small thumbnail of the visible tab for the switcher. The capture happens when the user moves between tabs on any site. `activeTab` does not cover it, because the shortcut comes from the companion app and not from a Chrome gesture. |
+| `<all_urls>` | `chrome.tabs.captureVisibleTab` takes a small thumbnail of the visible tab for the switcher. The capture happens when the user moves between tabs on any site. `activeTab` does not cover it, because the shortcut comes from the companion app and not from a Chrome gesture. The command bar also fetches search suggestions from `suggestqueries.google.com`. |
 
-Note on `activeTab`: the extension code does not call anything that needs it, and `<all_urls>` already allows the capture. Reviewers reject permissions that the item does not use. Remove `activeTab` before submission, and check that thumbnails still show. This change is not tested.
+Commit 86462e5 removed `activeTab`, because reviewers reject permissions that the item does not use. A test extension in Chrome 159 showed that `<all_urls>` alone allows `captureVisibleTab`, and that the call fails without it.
 
 **Remote code:** "No, I am not using remote code."
 
-**Data usage:** Arclike reads web history, tab URLs and titles, and page screenshots, and sends them only to its own app on the same computer. The form asks what the item "collects", and the Store docs do not say whether local-only handling counts. The safe answer is to tick **Web history** and **Website content**, and to let the privacy policy say that nothing leaves the computer. Then tick the three certifications (no sale, no use unrelated to the single purpose, no use for credit decisions).
+**Data usage:** Arclike reads web history, tab URLs and titles, and page screenshots, and sends them only to its own app on the same computer. It also sends the text typed in the command bar to Google for search suggestions, while that option is on (the default). The form asks what the item "collects", and the Store docs do not say whether local-only handling counts. The safe answer is to tick **Web history**, **Website content**, and **User activity** (for the typed text), and to let the privacy policy explain each one. Then tick the three certifications (no sale, no use unrelated to the single purpose, no use for credit decisions). With suggestions off by default, the typed text would not leave the computer unless the user turns them on. That is your choice to make before submission.
 
-**Privacy policy URL:** <https://github.com/amitrahman1026/arclike/blob/arclike/PRIVACY.md>. The file is in this commit. Push it before you submit, or the link does not work.
+**Privacy policy URL:** <https://github.com/amitrahman1026/arclike/blob/main/PRIVACY.md>. The local `arclike` branch pushes to `main` on GitHub. Push before you submit, so that the policy online matches the zip.
 
 ### Visibility
 
@@ -150,13 +149,12 @@ Turn Sparkle on with the Developer ID release:
 1. Get Sparkle's tools from the 2.8.1 release and run `generate_keys`. The private key goes to your keychain.
 2. Add `SUFeedURL` (for example `https://raw.githubusercontent.com/amitrahman1026/arclike/arclike/appcast.xml`) and `SUPublicEDKey` to `Info.plist`, and set `SUEnableAutomaticChecks` to true.
 3. Change `update-appcast.sh` to Arclike names, to the DMG name from `build.sh`, and to the GitHub release asset URL.
-4. Leave `docs/appcast.xml` and `docs/version.json` alone. They belong to upstream's tabswitcher.app site.
+4. Choose where `appcast.xml` lives. Upstream's tabswitcher.app site, with its `appcast.xml` and `version.json`, is no longer in `docs/`. A merge from upstream can show conflicts on those files. Keep them deleted.
 
 ### Before the first DMG
 
-- The app version is 0.3.0 now (`APP_VERSION` and `Info.plist`). `build.sh` stops when the two disagree.
-- `DEBUG_LOGGING` is `true`. Since `c17e55c` the log moves aside at 2 MB, so its size has a limit. It still records command bar query text: the extension sends lines such as `CommandBar: answered "<query>"` to the app's log. This is the same on Windows. For friends, remove the query text from those extension lines, or turn file logging off by default. `PRIVACY.md` describes the log as it is now. Update the policy if this changes.
-- `install.sh` is upstream's old installer. It builds into `~/.arclike` and asks for an extension ID. Remove it, or point it to `install-local.sh`, so that nobody follows it.
+- The app version is 0.5.1 now (`APP_VERSION` and `Info.plist`). `build.sh` stops when the two disagree.
+- `DEBUG_LOGGING` is `true`. The log moves aside at 2 MB. Since 86462e5 it holds no typed text, page addresses, or titles. `PRIVACY.md` describes it.
 
 ## 3. Windows app
 
@@ -253,16 +251,15 @@ To update, the friend runs the new installer. To remove Arclike, use Settings > 
 
 ### An agent
 
-1. Remove `activeTab`, and check the thumbnails (section 1).
-2. Remove the command bar query text from the extension's log lines, which reach the log on both platforms. Remove or replace `install.sh` (section 2, Before the first DMG).
-3. Make the draft zip with `./scripts/package-extension.sh`.
-4. When you send the Store ID and key: put the key in the manifest, and set `CWS_EXTENSION_ID` and `CWS_URL`. Change the ID in the Windows places too (section 3). Bump the versions, run `install-local.sh`, and test your own Chrome with the new ID. Run `native-host-windows/test/remote-test.sh` to test Windows with it.
-5. Resize the screenshots to 1280×800 and make the promo tile.
-6. Run `./native-host/build.sh`, mount the DMG, and check the app and its signature. Run `native-host-windows/test/remote-test.sh installer` for the Windows installer.
-7. Download the Windows installer on the box through a browser, so that it has the Mark of the Web, and install it. Record what SmartScreen and Defender do, and fix the first-run steps in section 4 if they differ.
-8. Change the README install section for friends. Add the Store link, the DMG with the Open Anyway step, and the Windows installer with the Run anyway step. Keep the build-from-source steps folded away.
-9. Write the release notes with the checksums of the DMG and the installer, and run `gh release create` with both after you approve it.
-10. After a Developer ID exists: run `./native-host/build.sh --notarize`, and turn on Sparkle (section 2, Auto-updates).
+Done: `activeTab` is gone, typed text is out of the log, `install.sh` and upstream's site are gone, and `dist/arclike-extension-0.9.7.zip` is the draft zip.
+
+1. When you send the Store ID and key: put the key in the manifest, and set `CWS_EXTENSION_ID` and `CWS_URL`. Change the ID in the Windows places too (section 3). Bump the versions, run `install-local.sh`, and test your own Chrome with the new ID. Run `native-host-windows/test/remote-test.sh` to test Windows with it.
+2. Resize the screenshots to 1280×800 and make the promo tile.
+3. Run `./native-host/build.sh`, mount the DMG, and check the app and its signature. Run `native-host-windows/test/remote-test.sh installer` for the Windows installer.
+4. Download the Windows installer on the box through a browser, so that it has the Mark of the Web, and install it. Record what SmartScreen and Defender do, and fix the first-run steps in section 4 if they differ.
+5. Change the README install section for friends. Add the Store link, the DMG with the Open Anyway step, and the Windows installer with the Run anyway step. Keep the build-from-source steps folded away.
+6. Write the release notes with the checksums of the DMG and the installer, and run `gh release create` with both after you approve it.
+7. After a Developer ID exists: run `./native-host/build.sh --notarize`, and turn on Sparkle (section 2, Auto-updates).
 
 ## What was tested, and what was not
 
@@ -275,7 +272,8 @@ Tested on this Mac (macOS 26.5.2, Apple Silicon):
 - `build.sh` without options: universal build, signing with "Arclike Local Signing", `codesign --verify --deep --strict`, and an `hdiutil` DMG. The mounted DMG holds the app and an Applications link, and the binary has both architectures. The designated requirement matches the installed local build.
 - With a quarantine flag, `spctl` rejects the app, as a downloaded copy is rejected. So the Open Anyway step is necessary.
 - A requirement with `certificate leaf = H"…"` passes for an app signed with an untrusted self-signed certificate.
-- `package-extension.sh`: it stops on the 139-character description, and after the fix it makes a zip from `HEAD` without the `key`. The extension tests pass (120 of 120).
+- `package-extension.sh`: it stops on the 139-character description, and after the fix it makes a zip from `HEAD` without the `key`. The extension tests pass (164 of 164 on 16 December).
+- Without `activeTab`, a test extension with `<all_urls>` captured the visible tab in Chrome 159. Without `<all_urls>` the capture failed.
 
 Not tested:
 
@@ -285,4 +283,4 @@ Not tested:
 - `build.sh --notarize`, the Developer ID path, and the DMG signature. No Developer ID exists on this Mac.
 - The `create-dmg` path. `create-dmg` is not installed here.
 - Sparkle updates with any identity.
-- Removal of `activeTab`.
+- The switcher thumbnails in the real extension after the removal of `activeTab`. The test used a small extension, so that it did not start a second native host next to your running app.

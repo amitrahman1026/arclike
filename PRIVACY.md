@@ -1,8 +1,8 @@
 # Arclike privacy policy
 
-Last updated: 1 November 2026
+Last updated: 16 December 2026
 
-Arclike is a Chrome extension and a companion app for macOS or Windows that work together. Both run only on your computer. Arclike has no server, no account, no analytics, and no ads. It does not sell or share your data.
+Arclike is a Chrome extension and a companion app for macOS or Windows that work together. Both run on your computer. Arclike has no server, no account, no analytics, and no ads. It does not sell or share your data.
 
 ## What Arclike reads
 
@@ -18,16 +18,18 @@ When you choose **Import from Arc**, the app reads the Arc browser's sidebar fil
 
 ## Where the data goes
 
-- The extension sends tab, history, and bookmark data to the Arclike app on the same computer through Chrome native messaging. Nothing goes to another computer.
+- The extension sends tab, history, and bookmark data to the Arclike app on the same computer through Chrome native messaging. This data does not go to another computer.
 - The extension keeps your settings, the list of recently visited tabs, and up to 2000 command bar choices in Chrome's local extension storage.
 - Arclike does not keep the choices that you make in an incognito window.
 - When you delete pages from Chrome's history, Arclike forgets the command bar choices for those pages. When you delete all of your history, it forgets every choice.
 - The Mac app keeps its settings in `~/Library/Application Support/Arclike`. The Windows app keeps them in `%LOCALAPPDATA%\Arclike`.
-- The app writes a diagnostic log: `~/Library/Logs/Arclike.log` on macOS, `%LOCALAPPDATA%\Arclike\Arclike.log` on Windows. At 2 MB, the app renames it to `Arclike.old.log` and starts a new one. The log can contain text that you typed in the command bar. You can delete the files at any time.
+- The app writes a diagnostic log: `~/Library/Logs/Arclike.log` on macOS, `%LOCALAPPDATA%\Arclike\Arclike.log` on Windows. At 2 MB, the app renames it to `Arclike.old.log` and starts a new one. The log records what the app does, such as how many rows the command bar showed. It does not record the text that you type, page addresses, or page titles. You can delete the files at any time.
 
 ## Network use
 
-Arclike itself makes no network requests and does not check for updates. Site icons come from Chrome's own cache, not from the sites. Chrome loads the pages that you open from the command bar. When you search from the command bar, Chrome sends the search to your default search engine, as it does from the address bar.
+The command bar shows search suggestions from Google, as Chrome's address bar does. While this option is on, the extension sends the text that you type in the command bar to `suggestqueries.google.com`, without your Google cookies. It does not send text typed in an incognito window, or text that is a web address. To turn the option off, click the Arclike icon in Chrome and clear **Show search suggestions from Google**. Google's privacy policy applies to these requests.
+
+Apart from the search suggestions, Arclike makes no network requests and does not check for updates. Site icons come from Chrome's own cache, not from the sites. Chrome loads the pages that you open from the command bar. When you search from the command bar, Chrome sends the search to your default search engine, as it does from the address bar.
 
 ## Removing your data
 
