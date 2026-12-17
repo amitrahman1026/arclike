@@ -286,4 +286,5 @@ Not tested:
 - Sparkle updates with any identity.
 - Auto-archive in a real Chrome: the alarm, the close, and restore from the popup and the command bar. Only the unit tests cover it.
 - Whether Chrome keeps `lastAccessed` across a restart. If it does, the first check after a long break can close many tabs at once.
+- Known limit: Chrome adds archived tabs to its recently closed list. Cmd+Shift+T and Reopen Closed Tab can bring back an archived tab instead of the tab you closed. A large sweep can also push your own closed tabs out of the 25 that `chrome.sessions` returns.
 - The switcher thumbnails in the real extension after the removal of `activeTab`. The test used a small extension, so that it did not start a second native host next to your running app.
