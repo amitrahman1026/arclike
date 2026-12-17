@@ -67,7 +67,7 @@ The Store's policy wants a dependency on other software to be clear in the descr
 
 Expect an in-depth review because of `<all_urls>`, `history`, and native messaging. Clear justifications make it faster.
 
-**Single purpose:** "Arclike replaces Chrome's tab switching with an Arc-style Ctrl+Tab switcher and a Cmd+T / Cmd+L command bar. Its companion app for macOS or Windows draws them."
+**Single purpose:** "Arclike brings Arc-style tab management to Chrome: a Ctrl+Tab switcher, a Cmd+T / Cmd+L command bar, and optional auto-archive of idle tabs. Its companion app for macOS or Windows draws the switcher and the command bar."
 
 | Permission | Justification |
 |---|---|
@@ -252,7 +252,7 @@ To update, the friend runs the new installer. To remove Arclike, use Settings > 
 
 ### An agent
 
-Done: `activeTab` is gone, typed text is out of the log, `install.sh` and upstream's site are gone, and `dist/arclike-extension-0.9.7.zip` is the draft zip.
+Done: `activeTab` is gone, typed text is out of the log, `install.sh` and upstream's site are gone, and auto-archive is in (extension 0.10.0, commit 2517714). `dist/arclike-extension-0.10.0.zip` is the draft zip.
 
 1. When you send the Store ID and key: put the key in the manifest, and set `CWS_EXTENSION_ID` and `CWS_URL`. Change the ID in the Windows places too (section 3). Bump the versions, run `install-local.sh`, and test your own Chrome with the new ID. Run `native-host-windows/test/remote-test.sh` to test Windows with it.
 2. Resize the screenshots to 1280×800 and make the promo tile.
@@ -273,7 +273,7 @@ Tested on this Mac (macOS 26.5.2, Apple Silicon):
 - `build.sh` without options: universal build, signing with "Arclike Local Signing", `codesign --verify --deep --strict`, and an `hdiutil` DMG. The mounted DMG holds the app and an Applications link, and the binary has both architectures. The designated requirement matches the installed local build.
 - With a quarantine flag, `spctl` rejects the app, as a downloaded copy is rejected. So the Open Anyway step is necessary.
 - A requirement with `certificate leaf = H"…"` passes for an app signed with an untrusted self-signed certificate.
-- `package-extension.sh`: it stops on the 139-character description, and after the fix it makes a zip from `HEAD` without the `key`. The extension tests pass (164 of 164 on 16 December).
+- `package-extension.sh`: it stops on the 139-character description, and after the fix it makes a zip from `HEAD` without the `key`. The extension tests pass (179 of 179 on 17 December).
 - Without `activeTab`, a test extension with `<all_urls>` captured the visible tab in Chrome 159. Without `<all_urls>` the capture failed.
 
 Not tested:
@@ -284,4 +284,6 @@ Not tested:
 - `build.sh --notarize`, the Developer ID path, and the DMG signature. No Developer ID exists on this Mac.
 - The `create-dmg` path. `create-dmg` is not installed here.
 - Sparkle updates with any identity.
+- Auto-archive in a real Chrome: the alarm, the close, and restore from the popup and the command bar. Only the unit tests cover it.
+- Whether Chrome keeps `lastAccessed` across a restart. If it does, the first check after a long break can close many tabs at once.
 - The switcher thumbnails in the real extension after the removal of `activeTab`. The test used a small extension, so that it did not start a second native host next to your running app.
