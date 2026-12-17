@@ -26,6 +26,7 @@ function load(opts = {}) {
   let state = { windows: opts.windows || [] };
   const session = {};            // what the worker saved to chrome.storage.session
   const local = {};              // what the worker saved to chrome.storage.local
+  const alarms = Object.assign({}, opts.alarms);   // chrome.alarms by name, with any a test starts with
 
   const tabsById = () => {
     const m = new Map();
@@ -91,8 +92,19 @@ function load(opts = {}) {
     },
     sessions: { restore: record('sessions.restore'), MAX_SESSION_RESULTS: 25,
       getRecentlyClosed: async () => opts.closed || [], onChanged: makeEvent() },
+    alarms: {
+      create: async (name, info) => { alarms[name] = Object.assign({ name }, info); },
+      get: async (name) => alarms[name],
+      clear: async (name) => { const had = name in alarms; delete alarms[name]; return had; },
+      onAlarm: makeEvent(),
+    },
     storage: {
-      local: { get: (k, cb) => cb && cb(opts.storage || {}),
+      // What the worker saved reads back over opts.storage. Without a callback, get returns a
+      // promise, as in Chrome.
+      local: { get: (k, cb) => {
+          const data = Object.assign({}, opts.storage || {}, JSON.parse(JSON.stringify(local)));
+          return cb ? cb(data) : Promise.resolve(data);
+        },
         set: (items) => { Object.assign(local, JSON.parse(JSON.stringify(items))); } },
       // Every tab counts as visited this session unless a test says otherwise.
       session: {
@@ -134,7 +146,7 @@ function load(opts = {}) {
   vm.runInContext(fs.readFileSync(path.join(dir, 'mainsw.js'), 'utf8'), ctx, { filename: 'mainsw.js' });
 
   const h = {
-    ctx, sandbox, chrome, sent, activated, windowsFocused, created, searched, fetched, ran, state, session, local,
+    ctx, sandbox, chrome, alarms, sent, activated, windowsFocused, created, searched, fetched, ran, state, session, local,
     // Values cross a realm boundary, so objects arrive with the VM's own prototypes. Copy
     // them into this realm before any deepStrictEqual comparison.
     g: (name) => {

@@ -14,6 +14,8 @@ Arc-style tab switching and a command bar for Chrome on macOS and Windows. A for
 | **Shift+Fn+Delete** | **Shift+Delete** | In the command bar, remove the selected page from history, or a past search. The **×** on the row does the same. |
 | **Cmd+Shift+C** | **Alt+Shift+C** | Copy the URL of the current tab. |
 
+Auto-archive, off by default, closes tabs you have not looked at for 12 hours to 30 days. Reopen them from the popup or the command bar.
+
 ## Install
 
 ### macOS

@@ -94,6 +94,66 @@ searchSuggestionsEl.addEventListener("change", function() {
   chrome.storage.local.set({ searchSuggestions: searchSuggestionsEl.checked });
 });
 
+// Auto-archive (extension/archive.js in the service worker). Off unless a time is chosen.
+var autoArchiveEl = document.getElementById("auto-archive");
+chrome.storage.local.get("autoArchiveHours", function(data) {
+  var hours = typeof data.autoArchiveHours === "number" ? data.autoArchiveHours : 0;
+  autoArchiveEl.value = String(hours);
+  if (autoArchiveEl.value !== String(hours)) autoArchiveEl.value = "0";
+});
+autoArchiveEl.addEventListener("change", function() {
+  chrome.storage.local.set({ autoArchiveHours: parseInt(autoArchiveEl.value, 10) || 0 });
+});
+
+// The newest archived tabs. A click opens the tab again, and the service worker takes it out of
+// the archive. The command bar finds the older ones.
+var ARCHIVE_ROWS = 5;
+var archiveListEl = document.getElementById("archive-list");
+var archiveRowsEl = document.getElementById("archive-rows");
+
+function archiveAge(ms) {
+  var minutes = Math.max(1, Math.round((Date.now() - ms) / 60000));
+  if (minutes < 60) return minutes + " min";
+  var hours = Math.round(minutes / 60);
+  if (hours < 48) return hours + " h";
+  return Math.round(hours / 24) + " d";
+}
+
+function archiveShow(list) {
+  archiveRowsEl.textContent = "";
+  (list || []).slice(0, ARCHIVE_ROWS).forEach(function(entry) {
+    var row = document.createElement("div");
+    row.className = "archive-row";
+    row.title = entry.url;
+    var icon = document.createElement("img");
+    icon.src = chrome.runtime.getURL("/_favicon/?pageUrl=" + encodeURIComponent(entry.url) + "&size=16");
+    icon.alt = "";
+    var title = document.createElement("span");
+    title.className = "archive-title";
+    title.textContent = entry.title || entry.url;
+    var age = document.createElement("span");
+    age.className = "archive-age";
+    age.textContent = archiveAge(entry.archivedAt);
+    row.appendChild(icon);
+    row.appendChild(title);
+    row.appendChild(age);
+    row.addEventListener("click", function() {
+      chrome.runtime.sendMessage({ action: "archive_restore", id: entry.id });
+    });
+    archiveRowsEl.appendChild(row);
+  });
+  archiveListEl.hidden = !archiveRowsEl.childNodes.length;
+}
+
+chrome.storage.local.get("archivedTabs", function(data) {
+  archiveShow(data.archivedTabs);
+});
+chrome.storage.onChanged.addListener(function(changes, area) {
+  if (area === "local" && changes.archivedTabs) {
+    archiveShow(changes.archivedTabs.newValue);
+  }
+});
+
 chrome.runtime.sendMessage({ action: "get_version_info" }, function(info) {
   if (chrome.runtime.lastError || !info) return;
 

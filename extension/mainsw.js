@@ -8,6 +8,7 @@ importScripts("ranking.js");
 importScripts("commandbar.js");
 importScripts("littlearc.js");
 importScripts("arcimport.js");
+importScripts("archive.js");
 
 // Version checking
 var EXTENSION_VERSION = chrome.runtime.getManifest().version;
@@ -158,6 +159,11 @@ chrome.runtime.onMessage.addListener(function(request, sender, sendResponse) {
 	
 	if (request.action === "arc_import") {
 		handleArcImport(request).then(sendResponse);
+		return true;
+	}
+
+	if (request.action === "archive_restore") {
+		archiveRestore(request.id).then(function(restored) { sendResponse({ ok: restored }); });
 		return true;
 	}
 

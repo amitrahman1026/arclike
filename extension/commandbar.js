@@ -557,11 +557,11 @@ var commandBarMatchingCommands = function(text, target) {
 // When the exact pass finds fewer pages than this, a second pass allows typos.
 var COMMAND_BAR_FUZZY_BELOW = 3;
 
-// Rank open tabs, recently closed tabs, bookmarks and history for the query and put the typed
-// text's own row (open the URL, or search) among them. A page that is in several sources is
-// listed once, as an open tab first, then as a closed tab, then as a bookmark. `sources.context`
+// Rank open tabs, recently closed tabs, archived tabs, bookmarks and history for the query and put
+// the typed text's own row (open the URL, or search) among them. A page that is in several sources
+// is listed once, as an open tab first, then as a closed tab, an archived tab, then a bookmark. `sources.context`
 // is what ranking.js needs beyond the pages: `switched`, `recalled` (from rankRecall) and `now`.
-var COMMAND_BAR_HINTS = { tab: "Switch to Tab", closed: "Closed", bookmark: "Bookmark" };
+var COMMAND_BAR_HINTS = { tab: "Switch to Tab", closed: "Closed", archived: "Archived", bookmark: "Bookmark" };
 // A search you made before that starts with the query, listed after the search row.
 var COMMAND_BAR_PAST_SEARCHES = 1;
 
@@ -614,6 +614,9 @@ var commandBarRank = function(query, sources) {
 		});
 		(sources.closed || []).forEach(function(tab) {
 			add("closed", tab, tab.title, tab.url, { sessionId: tab.sessionId, lastModified: tab.lastModified });
+		});
+		(sources.archived || []).forEach(function(entry) {
+			add("archived", entry, entry.title, entry.url);
 		});
 		(sources.bookmarks || []).forEach(function(bookmark) {
 			add("bookmark", bookmark, bookmark.title, bookmark.url);
@@ -895,11 +898,18 @@ var commandBarSearch = async function(query) {
 		var hereTabId = commandBarTarget ? commandBarTarget.tabId : null;
 		var incognito = Boolean(commandBarTarget && commandBarTarget.incognito);
 		var closed = found[2].filter(function(tab) { return Boolean(tab.incognito) === incognito; });
+		// A tab the auto-archive closed is listed once, as archived. Chrome's recently closed list
+		// has it too, and as a closed tab it would lead the bar.
+		var archived = incognito || typeof archivedTabs === "undefined" ? [] : archivedTabs;
+		if (archived.length) {
+			closed = closed.filter(function(tab) { return !archiveClosedByArchive(tab); });
+		}
 		commandBarClosedCount = closed.length;
 		results = commandBarRank(query, {
 			context: { now: Date.now(), recalled: rankRecall(query), switched: commandBarSwitched },
 			tabs: found[0].filter(function(tab) { return tab.id !== hereTabId && Boolean(tab.incognito) === incognito; }),
 			closed: closed,
+			archived: archived,
 			bookmarks: found[1].filter(function(bookmark) { return bookmark.url; }),
 			history: commandBarHistory ? Array.from(commandBarHistory.values()) : [],
 			target: commandBarTarget
@@ -1142,6 +1152,10 @@ var commandBarChoose = async function(message) {
 		} else {
 			await chrome.tabs.update(target.tabId, { url: item.url });
 			await commandBarFocusTarget(target);
+		}
+		// An archived tab that is open again leaves the archive, as in Arc.
+		if (item && item.kind === "archived") {
+			await archiveForgetUrl(item.url);
 		}
 	} catch (e) {
 		log("CommandBar::Could not open the choice: " + e.message);

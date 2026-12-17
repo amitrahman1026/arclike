@@ -1,6 +1,6 @@
 # Arclike privacy policy
 
-Last updated: 16 December 2026
+Last updated: 17 December 2026
 
 Arclike is a Chrome extension and a companion app for macOS or Windows that work together. Both run on your computer. Arclike has no server, no account, no analytics, and no ads. It does not sell or share your data.
 
@@ -8,7 +8,7 @@ Arclike is a Chrome extension and a companion app for macOS or Windows that work
 
 The extension reads this data from Chrome:
 
-- Your open tabs and tab groups: titles, URLs, and favicons. Favicons come from Chrome's own cache.
+- Your open tabs and tab groups: titles, URLs, favicons, and when you last looked at each tab. Favicons come from Chrome's own cache.
 - A small, low-quality screenshot of the visible tab, for the tab thumbnails in the Ctrl+Tab switcher.
 - Your browsing history from the last 90 days, your bookmarks, your most visited sites, and your recently closed tabs. The command bar searches them when you type.
 - What you choose in the command bar: the text you typed, and the page (its address and title) or the search that you chose for it. The command bar puts that choice first the next time you type the same text.
@@ -20,6 +20,7 @@ When you choose **Import from Arc**, the app reads the Arc browser's sidebar fil
 
 - The extension sends tab, history, and bookmark data to the Arclike app on the same computer through Chrome native messaging. This data does not go to another computer.
 - The extension keeps your settings, the list of recently visited tabs, and up to 2000 command bar choices in Chrome's local extension storage.
+- When you turn on auto-archive, the extension keeps up to 200 archived tabs in Chrome's local extension storage on your computer. Each entry holds the address, title, and icon address. It never archives incognito tabs.
 - Arclike does not keep the choices that you make in an incognito window.
 - When you delete pages from Chrome's history, Arclike forgets the command bar choices for those pages. When you delete all of your history, it forgets every choice.
 - The Mac app keeps its settings in `~/Library/Application Support/Arclike`. The Windows app keeps them in `%LOCALAPPDATA%\Arclike`.

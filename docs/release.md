@@ -80,6 +80,7 @@ Expect an in-depth review because of `<all_urls>`, `history`, and native messagi
 | `search` | The command bar sends a search to the user's default search engine. |
 | `favicon` | Shows site icons from Chrome's own favicon cache, without network requests. |
 | `sessions` | The command bar reopens recently closed tabs. |
+| `alarms` | Auto-archive checks every 15 minutes for tabs that the user has not looked at for the chosen time. It is off until the user chooses a time in the popup. |
 | `tabGroups` | Commands that make, rename, and close tab groups, and Import from Arc, which makes a group for each Arc space. |
 | `<all_urls>` | `chrome.tabs.captureVisibleTab` takes a small thumbnail of the visible tab for the switcher. The capture happens when the user moves between tabs on any site. `activeTab` does not cover it, because the shortcut comes from the companion app and not from a Chrome gesture. The command bar also fetches search suggestions from `suggestqueries.google.com`. |
 
