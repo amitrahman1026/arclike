@@ -26,6 +26,7 @@ var commandBarHistoryLoading = null;
 var commandBarHistoryWaited = false;
 // The newest query the app sent. An older one still in flight is dropped rather than answered.
 var commandBarLatestSeq = 0;
+var commandBarLatest = null;     // the newest query: its text, and a promise of its rows
 var commandBarClosedCount = 0;   // recently closed tabs seen by the last search, for the trace
 var commandBarLastQuery = "";    // what was typed for the newest answer, remembered with the choice
 
@@ -873,8 +874,10 @@ var commandBarEmptyRows = async function() {
 
 var commandBarSearch = async function(query) {
 	var results;
-	if (commandBarTarget && commandBarTarget.pick) {
-		results = await commandBarPickResults(query, commandBarTarget);
+	// Enter clears commandBarTarget, and can come while this waits for Chrome.
+	var target = commandBarTarget;
+	if (target && target.pick) {
+		results = await commandBarPickResults(query, target);
 	} else if (!query.trim()) {
 		results = await commandBarEmptyRows();
 	} else {
@@ -895,8 +898,8 @@ var commandBarSearch = async function(query) {
 		// show only in an incognito window, and normal tabs only in a normal one. Chrome cannot
 		// move a tab between the two, so a closed tab of the other kind would reopen in a window
 		// of its own kind.
-		var hereTabId = commandBarTarget ? commandBarTarget.tabId : null;
-		var incognito = Boolean(commandBarTarget && commandBarTarget.incognito);
+		var hereTabId = target ? target.tabId : null;
+		var incognito = Boolean(target && target.incognito);
 		var closed = found[2].filter(function(tab) { return Boolean(tab.incognito) === incognito; });
 		// A tab the auto-archive closed is listed once, as archived. Chrome's recently closed list
 		// has it too, and as a closed tab it would lead the bar.
@@ -912,7 +915,7 @@ var commandBarSearch = async function(query) {
 			archived: archived,
 			bookmarks: found[1].filter(function(bookmark) { return bookmark.url; }),
 			history: commandBarHistory ? Array.from(commandBarHistory.values()) : [],
-			target: commandBarTarget
+			target: target
 		});
 	}
 	results.forEach(function(result) {
@@ -1001,8 +1004,12 @@ var commandBarQuery = async function(message) {
 	var query = message.query || "";
 	var startedAt = Date.now();
 	var results = [];
+	var rows = commandBarSearch(query);
+	if (message.seq === commandBarLatestSeq) {
+		commandBarLatest = { query: query, rows: rows };
+	}
 	try {
-		results = await commandBarSearch(query);
+		results = await rows;
 	} catch (e) {
 		commandBarTrace("query failed: " + e.message);
 	}
@@ -1010,6 +1017,11 @@ var commandBarQuery = async function(message) {
 		return;
 	}
 	commandBarLastQuery = query;
+	// The app selects the first row of typed text by itself. The row comes back when it is chosen,
+	// so this tells commandBarCurrentRow which text it was found for.
+	if (query.trim() && results.length) {
+		results[0].leadOf = query;
+	}
 	var picking = Boolean(commandBarTarget && commandBarTarget.pick);
 	var autocomplete = query.trim() && !picking ? commandBarAutocomplete(query, results[0]) : "";
 	// Suggestions already fetched for this text go out with the rows. Others follow them.
@@ -1100,6 +1112,24 @@ var commandBarTrace = function(text) {
 	sendToNativeHost({ action: "log", message: "CommandBar: " + text });
 };
 
+// The row to open for `message`. The app shows the rows of the text before until the new ones
+// arrive, so Enter right after a keystroke returns the first row of the older text: "thailand to
+// do" for "thailand to doha". The first row of the text now in the field takes its place. A row
+// selected with the arrow keys puts its own text in the field, and opens as it is. So does a
+// command that asks for a second choice, because the app keeps the bar open for it.
+var commandBarCurrentRow = async function(message) {
+	var item = message.item;
+	var latest = commandBarLatest;
+	if (!item || item.pick || item.leadOf === undefined || !latest ||
+			item.leadOf === latest.query || message.text !== latest.query) {
+		return item;
+	}
+	commandBarTrace("chosen before the rows for " + latest.query.length + " characters arrived");
+	var rows = await latest.rows.catch(function() { return []; });
+	commandBarLastQuery = latest.query;
+	return latest.query.trim() ? rows[0] : null;
+};
+
 // Open what was chosen. With no row chosen, typed text is opened or searched as typed, and an
 // empty Cmd+T bar opens a plain new tab.
 var commandBarChoose = async function(message) {
@@ -1110,7 +1140,7 @@ var commandBarChoose = async function(message) {
 		return;
 	}
 	var text = (message.text || "").trim();
-	var item = message.item || (text ? commandBarDefaultRow(text) : null);
+	var item = await commandBarCurrentRow(message) || (text ? commandBarDefaultRow(text) : null);
 	commandBarRetireUsedTip(item);
 	// What is typed in an incognito window is not kept.
 	if (!target.pick && !target.incognito) {

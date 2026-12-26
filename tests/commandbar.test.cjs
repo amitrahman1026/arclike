@@ -561,7 +561,7 @@ test('the start of a command name leads with the command', async () => {
   await h.call(`commandBarOpen("new_tab")`);
   const results = await query(h, 'sett');
   assert.deepStrictEqual(results[0], { kind: 'command', title: 'Settings', detail: '', hint: '⌘,',
-    url: 'chrome://settings/', symbol: 'gearshape', fill: '' });
+    url: 'chrome://settings/', symbol: 'gearshape', fill: '', leadOf: 'sett' });
   assert.strictEqual(results[1].kind, 'search');
 });
 
@@ -676,6 +676,57 @@ test('Cmd+T in a second window opens its choice there and focuses it again', asy
   await h.call(`commandBarChoose({ item: { kind: "url", url: "https://example.org/" }, text: "example.org" })`);
   assert.deepStrictEqual(plain(h.created), [{ windowId: 2, url: 'https://example.org/' }]);
   assert.deepStrictEqual(plain(h.windowsFocused).pop(), { id: 2, props: { focused: true } });
+});
+
+// The bar keeps the rows of the text before until the new ones arrive, and Enter can come first.
+// Types `before`, then `text`, and presses Enter while the first row of `before` is still shown.
+async function enterEarly(h, before, text, pickRow) {
+  await h.call(`commandBarOpen("new_tab")`);
+  const seq = h.g('commandBarLatestSeq');
+  await h.call(`commandBarQuery(${JSON.stringify({ query: before, seq: seq + 1 })})`);
+  const rows = plain(h.lastSent('command_bar_results').results);
+  const answering = h.call(`commandBarQuery(${JSON.stringify({ query: text, seq: seq + 2 })})`);
+  const choice = pickRow ? pickRow(rows) : { item: rows[0], text };
+  await Promise.all([answering, h.call(`commandBarChoose(${JSON.stringify(choice)})`)]);
+}
+
+test('Enter pressed before the rows catch up searches for all of the typed text', async () => {
+  const h = browser();
+  await enterEarly(h, 'thailand to do', 'thailand to doha');
+  assert.deepStrictEqual(plain(h.searched), [{ text: 'thailand to doha', tabId: 999 }]);
+  const saved = h.g('rankMemory').map(entry => [entry.text, entry.search]);
+  assert.deepStrictEqual(plain(saved), [['thailand to doha', 'thailand to doha']]);
+});
+
+test('Enter pressed before the rows catch up opens the first row of the typed text', async () => {
+  const h = browser();
+  await enterEarly(h, 'n', 'leetcode');
+  assert.deepStrictEqual(plain(h.searched), []);
+  assert.deepStrictEqual(plain(h.activated).map(a => a.id), [12]);
+});
+
+test('Enter pressed early after clearing the text opens a blank new tab', async () => {
+  const h = browser();
+  await enterEarly(h, 'rice', '');
+  assert.deepStrictEqual(plain(h.searched), []);
+  assert.deepStrictEqual(plain(h.created), [{ windowId: 1 }]);
+});
+
+test('Enter pressed early in an incognito window does not offer a normal tab', async () => {
+  const h = load({ windows: [
+    win(1, [tab(10, { url: 'https://leetcode.com/problemset/', title: 'Problems - LeetCode' })], false),
+    Object.assign(win(2, [tab(20, { active: true, url: 'https://example.com/', incognito: true })], true), { incognito: true }),
+  ] });
+  await enterEarly(h, 'leetcod', 'leetcode');
+  assert.deepStrictEqual(plain(h.activated), []);
+  assert.deepStrictEqual(plain(h.searched), [{ text: 'leetcode', tabId: 999 }]);
+});
+
+test('a row picked with the arrow keys opens even when newer rows are on their way', async () => {
+  const h = browser();
+  // The arrow keys put the row's own text in the field.
+  await enterEarly(h, 'rice', 'rice c', (rows) => ({ item: rows[0], text: 'rice' }));
+  assert.deepStrictEqual(plain(h.searched), [{ text: 'rice', tabId: 999 }]);
 });
 
 test('Enter with nothing chosen opens the typed text, or a blank new tab', async () => {
